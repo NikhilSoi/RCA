@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operations Management Toolkit</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --surface2: #f1efe8;
+    --border: rgba(60,60,50,0.15);
+    --border2: rgba(60,60,50,0.28);
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface: #242422;
+      --surface2: #2c2c2a;
+      --border: rgba(200,198,190,0.12);
+      --border2: rgba(200,198,190,0.25);
+      --text: #e8e6de;
+      --text2: #a8a69e;
+      --text3: #6e6c65;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6; }
+  .app { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+  header { margin-bottom: 28px; }
+  header h1 { font-size: 22px; font-weight: 500; color: var(--text); }
+  header p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 0.5px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
+  .tab { padding: 8px 16px; font-size: 13px; cursor: pointer; border: 0.5px solid transparent; border-radius: 6px 6px 0 0; color: var(--text2); background: transparent; transition: all 0.15s; white-space: nowrap; }
+  .tab:hover { background: var(--surface2); color: var(--text); }
+  .tab.active { background: var(--surface); border-color: var(--border); border-bottom-color: var(--surface); color: var(--text); font-weight: 500; margin-bottom: -0.5px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 5px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; padding: 8px 11px; font-size: 13px; font-family: inherit;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--surface); color: var(--text); resize: vertical;
+    transition: border-color 0.15s;
+  }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus { outline: none; border-color: #7F77DD; }
+  textarea { min-height: 64px; line-height: 1.5; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px; font-family: inherit; border: 0.5px solid var(--border2); border-radius: var(--radius); cursor: pointer; background: var(--surface2); color: var(--text); transition: all 0.15s; }
+  .btn:hover { background: var(--border); }
+  .btn-outline { background: transparent; color: var(--text2); }
+  .btn-outline:hover { background: var(--surface2); color: var(--text); }
+  .btn-primary { background: #1D9E75; border-color: #1D9E75; color: #fff; }
+  .btn-primary:hover { background: #0F6E56; border-color: #0F6E56; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+  @media (max-width: 600px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+  .cat-card { border-radius: var(--radius); border-left: 3px solid; padding: 10px; background: var(--surface2); }
+  .cat-card label { font-size: 11px; font-weight: 500; margin-bottom: 6px; }
+  .cat-card textarea { min-height: 80px; font-size: 12px; }
+
+  .problem-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; flex-wrap: wrap; }
+  .problem-row > div:first-child { flex: 1; min-width: 200px; }
+
+  .svg-wrap { margin-top: 16px; border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); }
+  .svg-wrap svg { display: block; }
+
+  /* 5 Whys */
+  .chain-item { display: flex; align-items: flex-start; gap: 10px; }
+  .chain-num { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex-shrink: 0; margin-top: 8px; background: var(--surface2); border: 0.5px solid var(--border2); color: var(--text2); }
+  .chain-arrow { text-align: center; font-size: 20px; color: var(--border2); margin: 3px 0 3px 40px; }
+  .root-card { margin-top: 16px; padding: 13px 15px; border-radius: var(--radius-lg); border: 0.5px solid #F09595; background: #FCEBEB; display: none; }
+  @media (prefers-color-scheme: dark) { .root-card { background: #3a1f1f; border-color: #791F1F; } }
+  .root-card.show { display: block; }
+  .root-label { font-size: 11px; font-weight: 600; color: #A32D2D; margin-bottom: 5px; letter-spacing: 0.04em; text-transform: uppercase; }
+  @media (prefers-color-scheme: dark) { .root-label { color: #F09595; } }
+  .root-text { font-size: 13px; color: var(--text); }
+
+  /* Pareto */
+  .pareto-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+  .pareto-form > div { flex: 1; min-width: 130px; }
+  .issue-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .issue-row { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: var(--radius); background: var(--surface2); border: 0.5px solid var(--border); }
+  .issue-name { font-size: 12px; min-width: 130px; max-width: 180px; color: var(--text); word-break: break-word; }
+  .bar-bg { flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .issue-row.vital .bar-fill { background: #378ADD; }
+  .issue-row.useful .bar-fill { background: #1D9E75; }
+  .issue-pct { font-size: 11px; color: var(--text2); min-width: 80px; text-align: right; white-space: nowrap; }
+  .issue-cnt { font-size: 11px; color: var(--text3); min-width: 28px; text-align: right; }
+  .del-btn { font-size: 11px; color: var(--text3); cursor: pointer; padding: 0 4px; border: none; background: transparent; }
+  .del-btn:hover { color: #E24B4A; }
+
+  /* OODA */
+  .ooda-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+  @media (max-width: 500px) { .ooda-cards { grid-template-columns: 1fr; } }
+  .ooda-card { padding: 13px 15px; border-radius: var(--radius-lg); border: 0.5px solid var(--border); background: var(--surface2); }
+  .ooda-card-label { font-size: 11px; font-weight: 600; margin-bottom: 7px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .ooda-card textarea { min-height: 72px; font-size: 12px; background: var(--surface); }
+
+  .section-hint { font-size: 12px; color: var(--text3); margin-bottom: 14px; line-height: 1.5; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 0.5px solid var(--border); font-size: 12px; color: var(--text3); text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Operations Management Toolkit</h1>
+    <p>Root cause analysis, 5 Whys, Pareto analysis, and OODA Loop — all in one place.</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('ishikawa',this)">Ishikawa / Fishbone</div>
+    <div class="tab" onclick="switchTab('fivewhys',this)">5 Whys</div>
+    <div class="tab" onclick="switchTab('pareto',this)">Pareto Analysis</div>
+    <div class="tab" onclick="switchTab('ooda',this)">OODA Loop</div>
+  </div>
+
+  <!-- ── ISHIKAWA ── -->
+  <div id="ishikawa" class="panel active">
+    <p class="section-hint">Enter a problem statement, then add potential causes under each of the 6M categories. Click <strong>Draw diagram</strong> to generate the fishbone SVG.</p>
+    <div class="problem-row">
+      <div>
+        <label>Effect / problem statement</label>
+        <input type="text" id="ishi-problem" placeholder="e.g. Late customer deliveries increasing by 30%">
+      </div>
+      <div class="btn-row" style="margin:0; flex-shrink:0;">
+        <button class="btn btn-primary" onclick="drawFishbone()">Draw diagram</button>
+        <button class="btn btn-outline" onclick="clearIshi()">Clear</button>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="cat-card" style="border-color:#1D9E75"><label style="color:#1D9E75">Man (people)</label><textarea id="c-man" placeholder="One cause per line&#10;e.g. Untrained staff&#10;High turnover"></textarea></div>
+      <div class="cat-card" style="border-color:#378ADD"><label style="color:#378ADD">Machine</label><textarea id="c-machine" placeholder="One cause per line&#10;e.g. Ageing equipment&#10;No maintenance schedule"></textarea></div>
+      <div class="cat-card" style="border-color:#7F77DD"><label style="color:#7F77DD">Method</label><textarea id="c-method" placeholder="One cause per line&#10;e.g. No standard process&#10;Poor documentation"></textarea></div>
+      <div class="cat-card" style="border-color:#D85A30"><label style="color:#D85A30">Material</label><textarea id="c-material" placeholder="One cause per line&#10;e.g. Inconsistent quality&#10;Wrong specifications"></textarea></div>
+      <div class="cat-card" style="border-color:#BA7517"><label style="color:#BA7517">Measurement</label><textarea id="c-measurement" placeholder="One cause per line&#10;e.g. No KPI tracking&#10;Inaccurate gauges"></textarea></div>
+      <div class="cat-card" style="border-color:#3B8BD4"><label style="color:#3B8BD4">Environment</label><textarea id="c-environment" placeholder="One cause per line&#10;e.g. Temperature variation&#10;Noisy workspace"></textarea></div>
+    </div>
+    <div id="fishbone-svg" class="svg-wrap" style="display:none;"></div>
+  </div>
+
+  <!-- ── 5 WHYS ── -->
+  <div id="fivewhys" class="panel">
+    <p class="section-hint">State the problem, then work through each "Why?" to drill down to the root cause. Ask why the previous answer is happening.</p>
+    <div class="problem-row">
+      <div>
+        <label>Problem</label>
+        <input type="text" id="why-problem" placeholder="e.g. The production line stopped unexpectedly">
+      </div>
+      <div class="btn-row" style="margin:0; flex-shrink:0;">
+        <button class="btn btn-outline" onclick="clearWhys()">Clear</button>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0;">
+      <div class="chain-item"><div class="chain-num">1</div><div style="flex:1"><label>Why is this happening?</label><textarea id="why1" rows="2" placeholder="e.g. The machine overheated"></textarea></div></div>
+      <div class="chain-arrow">↓</div>
+      <div class="chain-item"><div class="chain-num">2</div><div style="flex:1"><label>Why does that occur?</label><textarea id="why2" rows="2" placeholder="e.g. The cooling fan stopped working"></textarea></div></div>
+      <div class="chain-arrow">↓</div>
+      <div class="chain-item"><div class="chain-num">3</div><div style="flex:1"><label>Why?</label><textarea id="why3" rows="2" placeholder="e.g. The fan belt was worn out"></textarea></div></div>
+      <div class="chain-arrow">↓</div>
+      <div class="chain-item"><div class="chain-num">4</div><div style="flex:1"><label>Why?</label><textarea id="why4" rows="2" placeholder="e.g. No preventive maintenance schedule"></textarea></div></div>
+      <div class="chain-arrow">↓</div>
+      <div class="chain-item"><div class="chain-num">5</div><div style="flex:1"><label>Why? (root level)</label><textarea id="why5" rows="2" placeholder="e.g. Maintenance budget was cut last quarter"></textarea></div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="showRootCause()">Identify root cause</button>
+    </div>
+    <div class="root-card" id="root-card">
+      <div class="root-label">Root cause identified</div>
+      <div class="root-text" id="root-text"></div>
+    </div>
+  </div>
+
+  <!-- ── PARETO ── -->
+  <div id="pareto" class="panel">
+    <p class="section-hint">Add issues and their frequency counts. Issues contributing to the vital 80% are shown in blue; the useful many in green. The chart updates automatically.</p>
+    <div class="pareto-form">
+      <div><label>Issue name</label><input type="text" id="p-name" placeholder="e.g. Delivery delay" onkeydown="if(event.key==='Enter')addIssue()"></div>
+      <div style="flex:0 0 100px;"><label>Count / frequency</label><input type="number" id="p-count" placeholder="42" min="1" onkeydown="if(event.key==='Enter')addIssue()"></div>
+      <button class="btn btn-primary" onclick="addIssue()" style="margin-bottom:1px; flex-shrink:0;">+ Add</button>
+      <button class="btn btn-outline" onclick="loadDemo()" style="margin-bottom:1px; flex-shrink:0;">Demo data</button>
+      <button class="btn btn-outline" onclick="clearPareto()" style="margin-bottom:1px; flex-shrink:0;">Clear</button>
+    </div>
+    <div id="issue-list" class="issue-list"></div>
+    <div id="pareto-svg" class="svg-wrap" style="display:none;"></div>
+  </div>
+
+  <!-- ── OODA ── -->
+  <div id="ooda" class="panel">
+    <p class="section-hint">Apply the OODA Loop to a scenario. Fill in each stage: what you observe, how you orient, what you decide, and what action you take. The loop feeds back — revisit Observe once you have acted.</p>
+    <svg width="100%" viewBox="0 0 680 130" style="margin-bottom:18px; display:block;">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <!-- Observe -->
+      <rect x="30" y="28" width="120" height="50" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.8"/>
+      <text x="90" y="50" text-anchor="middle" font-size="13" font-weight="500" fill="#0C447C" font-family="-apple-system,sans-serif">Observe</text>
+      <text x="90" y="67" text-anchor="middle" font-size="10" fill="#185FA5" font-family="-apple-system,sans-serif">Gather data</text>
+      <!-- arrow -->
+      <line x1="150" y1="53" x2="188" y2="53" stroke="#888780" stroke-width="0.8" marker-end="url(#arr)"/>
+      <!-- Orient -->
+      <rect x="190" y="28" width="120" height="50" rx="8" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.8"/>
+      <text x="250" y="50" text-anchor="middle" font-size="13" font-weight="500" fill="#3C3489" font-family="-apple-system,sans-serif">Orient</text>
+      <text x="250" y="67" text-anchor="middle" font-size="10" fill="#534AB7" font-family="-apple-system,sans-serif">Analyse context</text>
+      <!-- arrow -->
+      <line x1="310" y1="53" x2="348" y2="53" stroke="#888780" stroke-width="0.8" marker-end="url(#arr)"/>
+      <!-- Decide -->
+      <rect x="350" y="28" width="120" height="50" rx="8" fill="#FAECE7" stroke="#D85A30" stroke-width="0.8"/>
+      <text x="410" y="50" text-anchor="middle" font-size="13" font-weight="500" fill="#712B13" font-family="-apple-system,sans-serif">Decide</text>
+      <text x="410" y="67" text-anchor="middle" font-size="10" fill="#993C1D" font-family="-apple-system,sans-serif">Choose action</text>
+      <!-- arrow -->
+      <line x1="470" y1="53" x2="508" y2="53" stroke="#888780" stroke-width="0.8" marker-end="url(#arr)"/>
+      <!-- Act -->
+      <rect x="510" y="28" width="120" height="50" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.8"/>
+      <text x="570" y="50" text-anchor="middle" font-size="13" font-weight="500" fill="#085041" font-family="-apple-system,sans-serif">Act</text>
+      <text x="570" y="67" text-anchor="middle" font-size="10" fill="#0F6E56" font-family="-apple-system,sans-serif">Execute &amp; learn</text>
+      <!-- feedback loop -->
+      <path d="M630 78 Q650 108 340 113 Q30 108 50 78" fill="none" stroke="#888780" stroke-width="0.8" stroke-dasharray="5 4" opacity="0.4" marker-end="url(#arr)"/>
+      <text x="340" y="126" text-anchor="middle" font-size="9" fill="#888780" font-family="-apple-system,sans-serif">feedback loop</text>
+    </svg>
+
+    <div>
+      <label>Scenario / operational challenge</label>
+      <textarea id="ooda-scenario" rows="3" placeholder="e.g. A key supplier just announced a 6-week delay on critical components — we have 3 weeks of stock left."></textarea>
+    </div>
+
+    <div class="ooda-cards">
+      <div class="ooda-card">
+        <div class="ooda-card-label" style="color:#185FA5">Observe</div>
+        <textarea id="ot-observe" rows="3" placeholder="What data and signals are you seeing? What do you know factually about this situation?"></textarea>
+      </div>
+      <div class="ooda-card">
+        <div class="ooda-card-label" style="color:#534AB7">Orient</div>
+        <textarea id="ot-orient" rows="3" placeholder="What does the data mean in context? What mental models, prior experience, or constraints shape your reading?"></textarea>
+      </div>
+      <div class="ooda-card">
+        <div class="ooda-card-label" style="color:#993C1D">Decide</div>
+        <textarea id="ot-decide" rows="3" placeholder="What options do you have? Which course of action will you take and why?"></textarea>
+      </div>
+      <div class="ooda-card">
+        <div class="ooda-card-label" style="color:#0F6E56">Act</div>
+        <textarea id="ot-act" rows="3" placeholder="What specific steps will you take? How will you observe the outcome to feed the next loop?"></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="clearOoda()">Clear</button>
+      <button class="btn btn-outline" onclick="printOoda()">Print / save as PDF</button>
+    </div>
+  </div>
+
+  <footer>Operations Management Toolkit &nbsp;·&nbsp; Ishikawa · 5 Whys · Pareto · OODA</footer>
+</div>
+
+<script>
+const CATS = {man:'Man',machine:'Machine',method:'Method',material:'Material',measurement:'Measurement',environment:'Environment'};
+const CAT_COLS = {man:'#1D9E75',machine:'#378ADD',method:'#7F77DD',material:'#D85A30',measurement:'#BA7517',environment:'#3B8BD4'};
+let paretoIssues = [];
+
+function switchTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+/* ── ISHIKAWA ── */
+function clearIshi() {
+  document.getElementById('ishi-problem').value = '';
+  Object.keys(CATS).forEach(k => { document.getElementById('c-'+k).value = ''; });
+  const w = document.getElementById('fishbone-svg');
+  w.style.display = 'none'; w.innerHTML = '';
+}
+
+function drawFishbone() {
+  const prob = document.getElementById('ishi-problem').value.trim() || 'Effect';
+  const catData = {};
+  Object.keys(CATS).forEach(k => {
+    catData[k] = (document.getElementById('c-'+k).value||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,4);
+  });
+
+  const W=900, H=440, spineY=220, effectX=762;
+  const topCats = ['man','method','measurement'];
+  const botCats = ['machine','material','environment'];
+  const tPositions = {1:[0.42],2:[0.30,0.57],3:[0.24,0.45,0.65],4:[0.18,0.36,0.52,0.66]};
+  const topTs = [0.22, 0.46, 0.70];
+  const botTs = [0.22, 0.46, 0.70];
+  const tipTopY = 88, tipBotY = 352;
+  const ff = '-apple-system, BlinkMacSystemFont, sans-serif';
+
+  function boneX(t) { return 80 + t*(effectX-80); }
+
+  let svgLines = '';
+
+  function drawBone(cat, t, tipY, isTop) {
+    const sx = boneX(t); const sy = tipY;
+    const ex = boneX(t+0.13); const ey = spineY;
+    const col = CAT_COLS[cat];
+    const causes = catData[cat];
+    const nPos = tPositions[Math.max(1,causes.length)] || tPositions[1];
+
+    svgLines += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="1.8" opacity="0.7"/>`;
+    const lx = sx - 50; const ly = isTop ? sy - 26 : sy + 4;
+    svgLines += `<rect x="${lx}" y="${ly}" width="100" height="22" rx="5" fill="${col}" fill-opacity="0.12" stroke="${col}" stroke-width="0.5"/>`;
+    svgLines += `<text x="${sx}" y="${ly+14}" text-anchor="middle" font-size="11" font-weight="500" fill="${col}" font-family="${ff}">${CATS[cat]}</text>`;
+
+    causes.forEach((c, ci) => {
+      const tp = nPos[ci] || nPos[nPos.length-1];
+      const bx = sx + tp*(ex-sx);
+      const by = sy + tp*(ey-sy);
+      const dx = ex-sx, dy = ey-sy; const len = Math.sqrt(dx*dx+dy*dy);
+      const nx = -dy/len*22; const ny = dx/len*22;
+      const ox = isTop ? nx : -nx; const oy = isTop ? ny : -ny;
+      svgLines += `<line x1="${bx}" y1="${by}" x2="${bx+ox}" y2="${by+oy}" stroke="${col}" stroke-width="1.1" opacity="0.6"/>`;
+      const anchor = (bx+ox) < bx ? 'end' : 'start';
+      const tx2 = bx+ox + (anchor==='end'?-4:4);
+      const ty2 = isTop ? by+oy-3 : by+oy+11;
+      const label = c.length>24 ? c.slice(0,24)+'…' : c;
+      svgLines += `<text x="${tx2}" y="${ty2}" text-anchor="${anchor}" font-size="9.5" fill="#888780" font-family="${ff}">${label}</text>`;
+    });
+  }
+
+  topCats.forEach((cat,i) => drawBone(cat, topTs[i], tipTopY, true));
+  botCats.forEach((cat,i) => drawBone(cat, botTs[i], tipBotY, false));
+
+  const shortProb = prob.length > 20 ? prob.slice(0,20)+'…' : prob;
+  svgLines += `<rect x="${effectX}" y="${spineY-30}" width="128" height="60" rx="8" fill="#D85A30" fill-opacity="0.13" stroke="#D85A30" stroke-width="1"/>`;
+  svgLines += `<text x="${effectX+64}" y="${spineY-8}" text-anchor="middle" font-size="11" font-weight="600" fill="#D85A30" font-family="${ff}">Effect</text>`;
+  svgLines += `<text x="${effectX+64}" y="${spineY+9}" text-anchor="middle" font-size="9.5" fill="#888780" font-family="${ff}">${shortProb}</text>`;
+
+  const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    <line x1="80" y1="${spineY}" x2="${effectX}" y2="${spineY}" stroke="#888780" stroke-width="2.2" opacity="0.35"/>
+    ${svgLines}
+  </svg>`;
+
+  const wrap = document.getElementById('fishbone-svg');
+  wrap.style.display = 'block';
+  wrap.innerHTML = svg;
+}
+
+/* ── 5 WHYS ── */
+function clearWhys() {
+  document.getElementById('why-problem').value = '';
+  [1,2,3,4,5].forEach(i => document.getElementById('why'+i).value = '');
+  document.getElementById('root-card').classList.remove('show');
+}
+
+function showRootCause() {
+  const why5 = document.getElementById('why5').value.trim();
+  if (!why5) { alert('Complete at least Why 5 first.'); return; }
+  document.getElementById('root-text').textContent = why5;
+  document.getElementById('root-card').classList.add('show');
+}
+
+/* ── PARETO ── */
+function addIssue() {
+  const name = document.getElementById('p-name').value.trim();
+  const cnt = parseInt(document.getElementById('p-count').value);
+  if (!name || isNaN(cnt) || cnt < 1) { alert('Enter a valid name and count.'); return; }
+  paretoIssues.push({ name, cnt });
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-count').value = '';
+  document.getElementById('p-name').focus();
+  renderPareto();
+}
+
+function loadDemo() {
+  paretoIssues = [
+    {name:'Delivery delay',cnt:42},{name:'Wrong item',cnt:23},{name:'Damaged goods',cnt:18},
+    {name:'Missing item',cnt:11},{name:'Invoice error',cnt:7},{name:'Wrong address',cnt:5},
+    {name:'Packing fault',cnt:4},{name:'Other',cnt:3}
+  ];
+  renderPareto();
+}
+
+function clearPareto() {
+  paretoIssues = [];
+  document.getElementById('issue-list').innerHTML = '';
+  const w = document.getElementById('pareto-svg');
+  w.style.display = 'none'; w.innerHTML = '';
+}
+
+function deleteIssue(i) {
+  paretoIssues.splice(i,1);
+  renderPareto();
+}
+
+function renderPareto() {
+  const sorted = [...paretoIssues].sort((a,b) => b.cnt-a.cnt);
+  const total = sorted.reduce((s,i)=>s+i.cnt,0);
+  let cumPct = 0;
+  const listEl = document.getElementById('issue-list');
+  listEl.innerHTML = '';
+  sorted.forEach((iss, idx) => {
+    cumPct += iss.cnt/total*100;
+    const vital = cumPct <= 82;
+    const row = document.createElement('div');
+    row.className = 'issue-row ' + (vital?'vital':'useful');
+    const pct = (iss.cnt/total*100).toFixed(1);
+    const cum = cumPct.toFixed(0);
+    const origIdx = paretoIssues.findIndex(p=>p.name===iss.name&&p.cnt===iss.cnt);
+    row.innerHTML = `<span class="issue-name">${iss.name}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div><span class="issue-pct">${pct}% &nbsp;cum ${cum}%</span><span class="issue-cnt">${iss.cnt}</span><button class="del-btn" onclick="deleteIssue(${origIdx})">✕</button>`;
+    listEl.appendChild(row);
+  });
+  if (sorted.length > 0) drawParetoChart(sorted, total);
+}
+
+function drawParetoChart(sorted, total) {
+  const W=860, H=230, pad={l:52,r:82,t:16,b:52};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const bw = Math.min(62, (cW/sorted.length)-6);
+  const ff = '-apple-system,BlinkMacSystemFont,sans-serif';
+  let rects='', pts=[];
+  let cumPct=0;
+
+  sorted.forEach((iss,i) => {
+    const bh = (iss.cnt/total)*cH;
+    const slotW = cW/sorted.length;
+    const x = pad.l + i*slotW + (slotW-bw)/2;
+    const y = pad.t + cH - bh;
+    cumPct += iss.cnt/total*100;
+    const vital = cumPct <= 82;
+    rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="3" fill="${vital?'#378ADD':'#1D9E75'}" opacity="0.78"/>`;
+    const lbl = iss.name.length>11 ? iss.name.slice(0,11)+'…' : iss.name;
+    rects += `<text x="${(x+bw/2).toFixed(1)}" y="${H-pad.b+14}" text-anchor="middle" font-size="9" fill="#888780" font-family="${ff}">${lbl}</text>`;
+    const px = x+bw/2;
+    const py = pad.t+cH-(cumPct/100)*cH;
+    pts.push({px,py,cumPct});
+  });
+
+  let pline = `M ${pts[0].px.toFixed(1)} ${pts[0].py.toFixed(1)}`;
+  pts.slice(1).forEach(p => pline += ` L ${p.px.toFixed(1)} ${p.py.toFixed(1)}`);
+  const cumLine = `<path d="${pline}" fill="none" stroke="#D85A30" stroke-width="1.5" opacity="0.8"/>`;
+  const circles = pts.map(p=>`<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="3" fill="#D85A30" opacity="0.85"/>`).join('');
+
+  const thY = pad.t+cH*0.2;
+  const gridLines = `<line x1="${pad.l}" y1="${thY.toFixed(1)}" x2="${W-pad.r}" y2="${thY.toFixed(1)}" stroke="#D85A30" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="${W-pad.r+4}" y="${(thY+4).toFixed(1)}" font-size="9" fill="#D85A30" font-family="${ff}">80%</text>`;
+
+  let yAxis='';
+  [0,25,50,75,100].forEach(v => {
+    const y=pad.t+cH-(v/100)*cH;
+    yAxis += `<text x="${pad.l-5}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="9" fill="#888780" font-family="${ff}">${v}%</text>`;
+    yAxis += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="#d4d2cb" stroke-width="0.5" opacity="0.6"/>`;
+  });
+
+  const legend = `
+<rect x="${pad.l}" y="${H-13}" width="10" height="10" rx="2" fill="#378ADD" opacity="0.78"/>
+<text x="${pad.l+14}" y="${H-5}" font-size="9" fill="#888780" font-family="${ff}">Vital few (≤80%)</text>
+<rect x="${pad.l+112}" y="${H-13}" width="10" height="10" rx="2" fill="#1D9E75" opacity="0.78"/>
+<text x="${pad.l+126}" y="${H-5}" font-size="9" fill="#888780" font-family="${ff}">Useful many</text>
+<line x1="${pad.l+210}" y1="${H-8}" x2="${pad.l+224}" y2="${H-8}" stroke="#D85A30" stroke-width="1.5" opacity="0.8"/>
+<circle cx="${pad.l+217}" cy="${H-8}" r="3" fill="#D85A30" opacity="0.85"/>
+<text x="${pad.l+228}" y="${H-5}" font-size="9" fill="#888780" font-family="${ff}">Cumulative %</text>`;
+
+  const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${yAxis}${gridLines}${rects}${cumLine}${circles}${legend}</svg>`;
+  const wrap = document.getElementById('pareto-svg');
+  wrap.style.display = 'block';
+  wrap.innerHTML = svg;
+}
+
+/* ── OODA ── */
+function clearOoda() {
+  document.getElementById('ooda-scenario').value = '';
+  ['observe','orient','decide','act'].forEach(k => document.getElementById('ot-'+k).value = '');
+}
+
+function printOoda() {
+  window.print();
+}
+</script>
+</body>
+</html>
